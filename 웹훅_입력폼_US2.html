@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Webhook 입력폼 (US2)</title>
+  <style>
+    :root {
+      --radius: 16px;
+    }
+    * { box-sizing: border-box; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans KR",
+        "Apple SD Gothic Neo", "Malgun Gothic", "Helvetica Neue", Arial, sans-serif;
+      margin: 0;
+      padding: 24px;
+      background: #f7f7f7;
+    }
+    .card {
+      max-width: 860px; /* 넓은 입력폼 컨테이너 */
+      margin: 24px auto;
+      background: #fff;
+      border-radius: var(--radius);
+      box-shadow: 0 10px 24px rgba(0,0,0,0.06);
+      padding: 24px;
+    }
+    h2 {
+      margin: 0 0 12px 0;
+      font-size: 22px;
+    }
+    p.hint {
+      margin: 0 0 20px 0;
+      color: #666;
+      font-size: 14px;
+    }
+    label {
+      display: block;
+      font-weight: 600;
+      margin-bottom: 8px;
+    }
+    textarea {
+      width: 100%;
+      min-height: 160px; /* 기본보다 넓고 큰 입력 영역 */
+      resize: vertical;
+      padding: 14px 16px;
+      border: 1px solid #e1e1e1;
+      border-radius: 12px;
+      font-size: 16px;
+      line-height: 1.5;
+      outline: none;
+    }
+    textarea:focus {
+      border-color: #bdbdbd;
+      box-shadow: 0 0 0 4px rgba(0,0,0,0.04);
+    }
+    .row {
+      display: flex;
+      gap: 12px;
+      align-items: center;
+      margin-top: 16px;
+      flex-wrap: wrap;
+    }
+    button {
+      padding: 12px 18px;
+      border: 0;
+      border-radius: 12px;
+      background: #111;
+      color: #fff;
+      font-size: 16px;
+      cursor: pointer;
+    }
+    button[disabled] {
+      opacity: .6;
+      cursor: not-allowed;
+    }
+    .status {
+      font-size: 14px;
+    }
+    .status.ok { color: #0a7d28; }
+    .status.err { color: #b00020; }
+    .meta {
+      margin-top: 10px;
+      color: #888;
+      font-size: 12px;
+      user-select: all;
+      word-break: break-all;
+    }
+    .footer {
+      margin-top: 24px;
+      font-size: 12px;
+      color: #777;
+    }
+    code {
+      background: #f0f0f0;
+      padding: 2px 6px;
+      border-radius: 6px;
+    }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <h2>Webhook으로 텍스트 보내기</h2>
+    <p class="hint">아래 넓은 입력 칸에 전송할 내용을 적고 <code>전송</code> 버튼을 누르세요. (<kbd>Ctrl</kbd>/<kbd>Cmd</kbd> + <kbd>Enter</kbd> 가능)</p>
+
+    <label for="inputText">전송할 텍스트</label>
+    <textarea id="inputText" placeholder="여기에 내용을 입력하세요"></textarea>
+
+    <div class="row">
+      <button id="sendBtn" onclick="sendToWebhook()">전송</button>
+      <span id="status" class="status"></span>
+    </div>
+
+    <div class="meta">엔드포인트: <code id="wh">https://hook.us2.make.com/s41nbs65v8jn5giew5c8ftsfeq85jc2u</code></div>
+
+    <div class="footer">
+      전송 형식: <code>{ "text": "입력한 내용" }</code> 를 JSON 으로 POST 합니다.
+    </div>
+  </div>
+
+  <script>
+    const webhookUrl = "https://hook.us2.make.com/s41nbs65v8jn5giew5c8ftsfeq85jc2u";
+    const input = document.getElementById("inputText");
+    const sendBtn = document.getElementById("sendBtn");
+    const statusEl = document.getElementById("status");
+
+    function setStatus(msg, type) {
+      statusEl.textContent = msg || "";
+      statusEl.className = "status " + (type || "");
+    }
+
+    async function sendToWebhook() {
+      const text = input.value.trim();
+      if (!text) {
+        setStatus("내용을 입력하세요.", "err");
+        input.focus();
+        return;
+      }
+      sendBtn.disabled = true;
+      setStatus("전송 중...", "");
+
+      try {
+        const res = await fetch(webhookUrl, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ text }),
+        });
+        if (!res.ok) throw new Error(res.status + " " + res.statusText);
+        setStatus("전송 성공!", "ok");
+        input.focus();
+      } catch (err) {
+        setStatus("전송 실패: " + err.message, "err");
+      } finally {
+        sendBtn.disabled = false;
+      }
+    }
+
+    // Ctrl/Cmd + Enter 로 전송
+    document.addEventListener("keydown", (e) => {
+      if ((e.ctrlKey || e.metaKey) && e.key === "Enter") {
+        sendToWebhook();
+      }
+    });
+  </script>
+</body>
+</html>
